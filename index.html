@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Arman Yousefi — BMI</title>
+  <style>
+    /* Reset + base */
+    :root{
+      --bg:#f7f9fc;
+      --card:#ffffff;
+      --muted:#8b98a8;
+      --text:#0f1724;
+      --accent:#2b7cff; /* primary blue */
+      --accent-2:#66a0ff;
+      --glass: rgba(255,255,255,0.7);
+      --radius:14px;
+      --shadow: 0 8px 30px rgba(37,64,140,0.08);
+      --glass-border: rgba(43,124,255,0.12);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{margin:0;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;padding:28px;transition:background-color 420ms ease, color 420ms ease;}
+
+    /* Dark theme overrides */
+    body.dark{--bg:#0b1220;--card:#0f1724;--muted:#98a6bd;--text:#e6eef9;--glass: rgba(255,255,255,0.03);--shadow:0 10px 40px rgba(2,6,23,0.6);}    
+
+    /* theme-transition helper (applied only during toggles) to smooth borders/shadows too */
+    .theme-transition *{transition:background-color 420ms ease, border-color 420ms ease, color 420ms ease, box-shadow 420ms ease, transform 300ms ease;}
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .theme-transition *{transition:none}
+      .fade-in{animation:none}
+    }
+
+    .stage{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 380px;gap:28px;align-items:start}
+    @media(max-width:980px){.stage{grid-template-columns:1fr;padding:0 12px}}
+
+    /* header */
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow: var(--shadow);transition:transform 300ms ease}
+    .logo:hover{transform:translateY(-4px)}
+    h1{margin:0;font-size:18px}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    /* app card */
+    .card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,0.6);}    
+    body.dark .card{border:1px solid rgba(255,255,255,0.03)}
+
+    /* form */
+    form{display:grid;gap:12px}
+    .row{display:flex;gap:12px}
+    .field{flex:1}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type="text"],input[type="number"],select{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(15,23,36,0.06);background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.75));outline:none;font-size:15px}
+    body.dark input[type="text"],body.dark input[type="number"],body.dark select{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03)}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    .btn-primary{background:linear-gradient(180deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 8px 20px rgba(43,124,255,0.14)}
+    .btn-ghost{background:transparent;border:1px solid rgba(43,124,255,0.12);color:var(--accent)}
+
+    .small-muted{font-size:13px;color:var(--muted)}
+
+    /* stats row */
+    .stats{display:flex;gap:12px;margin-top:8px}
+    .stat{flex:1;background:linear-gradient(180deg,var(--glass),rgba(255,255,255,0.6));border-radius:12px;padding:12px;border:1px solid var(--glass-border)}
+    body.dark .stat{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+    .stat h4{margin:0;font-size:14px}
+    .stat p{margin:6px 0 0;font-weight:700;font-size:18px}
+
+    /* people list */
+    .people{display:grid;gap:12px;margin-top:14px}
+    .person{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.6));box-shadow:0 6px 18px rgba(15,23,36,0.04);border:1px solid rgba(15,23,36,0.03);cursor:pointer;transition:transform .12s,box-shadow .12s}
+    body.dark .person{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 6px 18px rgba(255,255,255,0.02)}
+    .person:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(15,23,36,0.08)}
+
+    .avatar{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:white}
+    .meta{flex:1}
+    .meta strong{display:block}
+    .meta .muted{color:var(--muted);font-size:13px}
+    .badge{padding:6px 10px;border-radius:999px;font-weight:700}
+
+    /* detail pane */
+    .detail{margin-top:12px;border-radius:12px;padding:12px}
+    .empty{color:var(--muted);font-size:14px}
+
+    /* search */
+    .searchbar{display:flex;gap:8px;align-items:center}
+    .searchbar input{flex:1}
+
+    /* responsive tweaks */
+    @media(max-width:640px){
+      .row{flex-direction:column}
+      .stats{flex-direction:column}
+      .avatar{width:48px;height:48px}
+      .stage{grid-template-columns:1fr;}
+    }
+
+    /* subtle animations */
+    .fade-in{animation:fadeIn .45s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+    /* chart container tweaks */
+    .chart-wrap{margin-top:12px;border-radius:12px;padding:12px;background:linear-gradient(180deg,var(--glass),rgba(255,255,255,0.6));border:1px solid var(--glass-border)}
+    .chart-wrap canvas{width:100%!important;height:260px!important}
+
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div>
+      <header style="margin-bottom:14px">
+        <div class="brand">
+          <div class="logo">BMI</div>
+          <div>
+            <h1>BMI Calculator</h1>
+            <div class="subtitle">آرمان یوسفی،آرین چاییچی</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+          <div class="small-muted">حالت:</div>
+          <button id="themeToggle" class="btn btn-ghost">🌙</button>
+        </div>
+      </header>
+
+      <section class="card fade-in" aria-labelledby="formTitle">
+        <h2 id="formTitle">ثبت مشخصات</h2>
+        <form id="appForm" onsubmit="return false;">
+          <div class="row">
+            <div class="field">
+              <label>نام</label>
+              <input id="fname" type="text" placeholder="مثال: آرمان" required>
+            </div>
+            <div class="field">
+              <label>نام خانوادگی</label>
+              <input id="lname" type="text" placeholder="مثال: یوسفی" required>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>جنسیت</label>
+              <select id="gender">
+                <option value="male">آقا</option>
+                <option value="female">خانم</option>
+                <option value="other">سایر</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>سن (اختیاری)</label>
+              <input id="age" type="number" min="1" placeholder="مثال: 29">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>وزن (کیلوگرم)</label>
+              <input id="weight" type="number" min="1" step="0.1" placeholder="مثال: 72.5" required>
+            </div>
+            <div class="field">
+              <label>قد (سانتی‌متر)</label>
+              <input id="height" type="number" min="30" step="0.1" placeholder="مثال: 178" required>
+            </div>
+          </div>
+
+          <div class="controls" style="margin-top:6px">
+            <button id="addBtn" class="btn btn-primary">افزودن و محاسبه</button>
+            <button id="resetBtn" class="btn btn-ghost" type="button">تنظیم مجدد فرم</button>
+            <div style="margin-left:auto;text-align:left">
+              <div class="small-muted">سریع: Enter داخل فیلدها برای ثبت</div>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <h4>آخرین BMI</h4>
+              <p id="lastBmi">-</p>
+            </div>
+            <div class="stat">
+              <h4>میانگین BMI</h4>
+              <p id="avgBmi">-</p>
+            </div>
+            <div class="stat">
+              <h4>تعداد ثبت‌شده</h4>
+              <p id="count">0</p>
+            </div>
+          </div>
+
+          <!-- chart here -->
+          <div class="chart-wrap" id="chartWrap">
+            <canvas id="bmiChart" aria-label="نمودار BMI" role="img"></canvas>
+          </div>
+
+        </form>
+
+        <div style="margin-top:12px;color:var(--muted)" class="small-muted">توجه: BMI یک شاخص کلی است و برای تشخیص پزشکی دقیق به مراجعه به پزشک نیاز دارد.</div>
+      </section>
+
+      <section style="margin-top:18px">
+        <div class="card fade-in">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <h3 style="margin:0">فهرست افراد</h3>
+            <div class="searchbar" style="width:60%">
+              <input id="searchInput" type="text" placeholder="جستجو بر اساس نام، نام خانوادگی یا BMI">
+              <button id="searchBtn" class="btn btn-ghost">جستجو</button>
+            </div>
+          </div>
+
+          <div class="people" id="peopleList" style="margin-top:12px"></div>
+
+          <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+            <button id="clearAll" class="btn btn-ghost">پاک کردن همه</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- right rail / detail -->
+    <aside>
+      <div class="card fade-in">
+        <h3>جزئیات انتخاب‌شده</h3>
+        <div class="detail" id="detailPane"><div class="empty">یک کارت را انتخاب کنید تا جزئیات آن اینجا نمایش داده شود.</div></div>
+      </div>
+
+      <div class="card fade-in" style="margin-top:14px">
+        <h4>راهنما</h4>
+        <p class="small-muted">این اپ ساده و مینیمال طراحی شده تا تجربه‌ی ثبت و بررسی BMI برای کاربران خوشایند باشد. می‌توانید افراد را اضافه کنید، جستجو کنید و میانگین BMI را ببینید.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Elements
+    const fname = document.getElementById('fname');
+    const lname = document.getElementById('lname');
+    const gender = document.getElementById('gender');
+    const age = document.getElementById('age');
+    const weight = document.getElementById('weight');
+    const height = document.getElementById('height');
+    const addBtn = document.getElementById('addBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const lastBmiEl = document.getElementById('lastBmi');
+    const avgBmiEl = document.getElementById('avgBmi');
+    const countEl = document.getElementById('count');
+    const peopleList = document.getElementById('peopleList');
+    const detailPane = document.getElementById('detailPane');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const clearAll = document.getElementById('clearAll');
+    const themeToggle = document.getElementById('themeToggle');
+    const chartCtx = document.getElementById('bmiChart').getContext('2d');
+
+    const STORAGE = 'bmi_app_people_v2';
+    const THEME = 'bmi_theme_v2';
+
+    // Utils
+    function calcBMI(w,h){
+      const m = h/100; if(m<=0) return NaN; return +(w/(m*m)).toFixed(2);
+    }
+    function classify(bmi){
+      if(bmi<18.5) return 'کمبود وزن';
+      if(bmi<25) return 'طبیعی';
+      if(bmi<30) return 'اضافه وزن';
+      return 'چاقی';
+    }
+
+    function load(){
+      try{return JSON.parse(localStorage.getItem(STORAGE) || '[]');}catch(e){return []}
+    }
+    function save(arr){
+      localStorage.setItem(STORAGE, JSON.stringify(arr));
+    }
+
+    function avatarFor(g){
+      if(g==='male') return '👨';
+      if(g==='female') return '👩';
+      return '🧑';
+    }
+
+    function colorFor(bmi){
+      if(bmi<18.5) return '#66b0ff';
+      if(bmi<25) return '#2ecc71';
+      if(bmi<30) return '#ffb74d';
+      return '#ff6b6b';
+    }
+
+    // Chart setup
+    const chartConfig = {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'BMI',
+          data: [],
+          fill: true,
+          tension: 0.35,
+          backgroundColor: 'rgba(43,124,255,0.12)',
+          borderColor: getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#2b7cff',
+          pointRadius:6,
+          pointHoverRadius:8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { display: true, title: {display:false} },
+          y: { beginAtZero: false }
+        },
+        plugins: { legend: { display: false } }
+      }
+    };
+
+    const bmiChart = new Chart(chartCtx, chartConfig);
+
+    function updateChartFromArr(arr){
+      // show last up to 30 entries to keep chart readable
+      const slice = arr.slice(0,30).map((p,i)=>p);
+      const labels = slice.map((p,idx)=> p.fname + ' ' + p.lname);
+      const data = slice.map(p=>Number(p.bmi));
+      bmiChart.data.labels = labels;
+      bmiChart.data.datasets[0].data = data;
+      // dynamic colors based on avg
+      const avg = data.length? (data.reduce((s,n)=>s+n,0)/data.length) : 0;
+      const border = avg && avg<25 ? colorFor(avg) : getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#2b7cff';
+      bmiChart.data.datasets[0].borderColor = border;
+      bmiChart.update();
+    }
+
+    // render
+    function renderList(list){
+      peopleList.innerHTML='';
+      if(!list.length){
+        peopleList.innerHTML='<div class="empty small-muted">هیچ فردی ثبت نشده است.</div>';
+        updateStats(list);
+        updateChartFromArr(list);
+        return;
+      }
+      list.forEach((p, idx)=>{
+        const el = document.createElement('div');
+        el.className='person';
+        el.innerHTML = `
+          <div class="avatar" style="background:linear-gradient(135deg, ${colorFor(p.bmi)}, ${colorFor(p.bmi)}88)">${avatarFor(p.gender)}</div>
+          <div class="meta">
+            <strong>${p.fname} ${p.lname} <span style="font-weight:600;color:var(--muted);font-size:13px">• ${p.age?p.age+' سال':''}</span></strong>
+            <div class="muted">وزن: ${p.weight}kg — قد: ${p.height}cm</div>
+          </div>
+          <div style="text-align:left">
+            <div class="badge" style="background:${colorFor(p.bmi)}22;color:${colorFor(p.bmi)}">BMI ${p.bmi}</div>
+          </div>
+        `;
+        el.addEventListener('click', ()=>showDetail(p, idx));
+        peopleList.appendChild(el);
+      });
+      updateStats(list);
+      updateChartFromArr(list);
+    }
+
+    function updateStats(list){
+      const cnt = list.length;
+      countEl.textContent = cnt;
+      if(cnt===0){ lastBmiEl.textContent='-'; avgBmiEl.textContent='-'; return; }
+      lastBmiEl.textContent = list[0].bmi;
+      const avg = (list.reduce((s,i)=>s + Number(i.bmi),0)/cnt).toFixed(2);
+      avgBmiEl.textContent = avg;
+    }
+
+    function showDetail(p, idx){
+      // تعیین برنامه پیشنهادی بر اساس BMI
+      let workoutPlan = '';
+      if(p.bmi < 18.5){
+        workoutPlan = `
+          <ul style="margin:8px 0;padding-left:18px;line-height:1.7">
+            <li>تمرکز روی تغذیه پرکالری و سالم — وعده‌های کوچک و متراکم</li>
+            <li>تمرینات قدرتی سبک: اسکوات بدن‌ساز 3 ست × 8-10 تکرار</li>
+            <li>تمرین با دمبل سبک: پرس سینه یا حرکت‌های کششی ساده</li>
+            <li>خواب کافی و افزایش وعده‌های پروتئینی</li>
+          </ul>`;
+      } else if(p.bmi < 25){
+        workoutPlan = `
+          <ul style="margin:8px 0;padding-left:18px;line-height:1.7">
+            <li>ترکیب تمرینات هوازی: 20-30 دقیقه دویدن یا دوچرخه 3 بار در هفته</li>
+            <li>حرکات قدرتی: پلانک 3 ست × 30-45 ثانیه و اسکات با وزن بدن</li>
+            <li>یوگا یا کشش بعد از تمرین برای انعطاف‌پذیری</li>
+          </ul>`;
+      } else if(p.bmi < 30){
+        workoutPlan = `
+          <ul style="margin:8px 0;padding-left:18px;line-height:1.7">
+            <li>پیاده‌روی سریع روزانه 30 دقیقه</li>
+            <li>دو جلسه هوازی ملایم در هفته (دوچرخه یا شنا)</li>
+            <li>تمرینات تقویت هسته‌ای: پل باسن و پلانک کوتاه</li>
+          </ul>`;
+      } else {
+        workoutPlan = `
+          <ul style="margin:8px 0;padding-left:18px;line-height:1.7">
+            <li>شروع با پیاده‌روی آرام 15-20 دقیقه و افزایش تدریجی</li>
+            <li>تمرینات کم‌فشار در آب یا دوچرخه ثابت</li>
+            <li>اجتناب از ورزش‌های سنگین بدون مشورت پزشک</li>
+          </ul>`;
+      }
+
+      // آیکون پیشنهادی بر اساس BMI
+      let icon = p.bmi < 18.5 ? '🫀' : p.bmi < 25 ? '💪' : p.bmi < 30 ? '🚶' : '⚠️';
+
+      detailPane.innerHTML = `
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="avatar" style="width:72px;height:72px;border-radius:14px;font-size:28px;background:linear-gradient(135deg, ${colorFor(p.bmi)}, ${colorFor(p.bmi)}88)">${avatarFor(p.gender)}</div>
+          <div>
+            <strong style="font-size:16px">${p.fname} ${p.lname}</strong>
+            <div class="small-muted">${p.age?p.age+' سال':''} • جنسیت: ${p.gender==='male'?'آقا':p.gender==='female'?'خانم':'سایر'}</div>
+          </div>
+          <div style="margin-left:auto;text-align:left;font-size:28px">${icon}</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="small-muted">وزن: <strong>${p.weight} kg</strong></div>
+          <div class="small-muted">قد: <strong>${p.height} cm</strong></div>
+          <div class="small-muted">BMI: <strong>${p.bmi}</strong> — ${p.cat}</div>
+          <div style="margin-top:8px;color:var(--muted)">${p.note || ''}</div>
+        </div>
+
+        <div id="workoutCard" style="margin-top:16px;padding:12px;border-radius:12px;background:linear-gradient(180deg,var(--glass),rgba(255,255,255,0.6));border:1px solid var(--glass-border);box-shadow:0 6px 18px rgba(15,23,36,0.04)">
+          <h4 style="margin:0 0 6px 0;color:var(--accent)">🏃‍♂️ برنامه پیشنهادی ورزشی</h4>
+          <div id="workoutContent">${workoutPlan}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button id="copyPlan" class="btn btn-ghost" style="padding:8px 10px;font-size:13px">کپی برنامه</button>
+            <button id="savePlan" class="btn btn-primary" style="padding:8px 10px;font-size:13px">ذخیره برای این شخص</button>
+            <button id="moreTips" class="btn" style="background:transparent;border:1px dashed rgba(15,23,36,0.06);padding:8px 10px;font-size:13px">نکات تغذیه‌ای</button>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-top:8px">
+            ⚠️ این فقط یک پیشنهاد عمومی است. حتماً برای برنامه دقیق و رژیم غذایی با پزشک یا متخصص تغذیه مشورت کنید.
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+          <button class="btn btn-ghost" id="deleteBtn">حذف</button>
+        </div>
+      `;
+
+      // دکمه حذف
+      const deleteBtn = document.getElementById('deleteBtn');
+      if(deleteBtn){
+        deleteBtn.addEventListener('click', ()=>{
+          if(!confirm('آیا مطمئنید می‌خواهید این مورد را حذف کنید؟')) return;
+          const arr = load(); arr.splice(idx,1); save(arr);
+          renderList(arr);
+          detailPane.innerHTML='<div class="empty">مورد حذف شد.</div>';
+        });
+      }
+
+      // کپی برنامه به کلیپ‌بورد
+      const copyBtn = document.getElementById('copyPlan');
+      if(copyBtn){
+        copyBtn.addEventListener('click', ()=>{
+          const txt = document.getElementById('workoutContent')?.innerText || '';
+          if(!txt) return alert('متنی برای کپی وجود ندارد.');
+          navigator.clipboard.writeText(txt).then(()=>{
+            alert('برنامه کپی شد.');
+          }).catch(()=> alert('کپی ناموفق بود.'));
+        });
+      }
+
+      // ذخیره برنامه اختصاصی برای این شخص (داخل localStorage)
+      const saveBtn = document.getElementById('savePlan');
+      if(saveBtn){
+        saveBtn.addEventListener('click', ()=>{
+          const arr = load();
+          if(!arr[idx]) return alert('خطا: مورد یافت نشد.');
+          arr[idx].workout = document.getElementById('workoutContent')?.innerHTML || '';
+          arr[idx].workoutSavedAt = new Date().toISOString();
+          save(arr); alert('برنامه برای این شخص ذخیره شد.');
+        });
+      }
+
+      // نکات تغذیه‌ای ساده
+      const tipsBtn = document.getElementById('moreTips');
+      if(tipsBtn){
+        tipsBtn.addEventListener('click', ()=>{
+          alert('نکات تغذیه‌ای: ۱) پروتئین کافی ۲) میوه و سبزی روزانه ۳) آب کافی ۴) کاهش شکر ساده');
+        });
+      }
+    }
+
+    // interactions
+    addBtn.addEventListener('click', ()=>{
+      const f = fname.value.trim(), l = lname.value.trim();
+      const g = gender.value; const a = age.value?Number(age.value):'';
+      const w = Number(weight.value); const h = Number(height.value);
+      if(!f || !l || !w || !h) return alert('لطفاً نام، نام خانوادگی، وزن و قد را وارد کنید.');
+      const bmi = calcBMI(w,h);
+      const cat = classify(bmi);
+      const note = bmi>=30? 'تماس با پزشک یا متخصص تغذیه توصیه می‌شود.': bmi<18.5? 'در صورت کمبود وزن، مشاوره تغذیه مفید است.':'در محدوده سالم قرار دارید.';
+      const person = {fname:f,lname:l,gender:g,age:a,weight:w,height:h,bmi,cat,note,created: new Date().toISOString()};
+      const arr = load(); arr.unshift(person);
+      save(arr.slice(0,80)); // keep latest 80
+      renderList(arr);
+      // reset form for next person, focus on name
+      resetForm();
+      fname.focus();
+    });
+
+    resetBtn.addEventListener('click', ()=>{ resetForm(); fname.focus(); });
+    function resetForm(){ fname.value=''; lname.value=''; gender.value='male'; age.value=''; weight.value=''; height.value=''; }
+
+    // search
+    function doSearch(){
+      const q = searchInput.value.trim().toLowerCase();
+      const arr = load();
+      if(!q){ renderList(arr); return; }
+      const filtered = arr.filter(p=> (p.fname + ' ' + p.lname).toLowerCase().includes(q) || String(p.bmi).includes(q));
+      renderList(filtered);
+    }
+    searchBtn.addEventListener('click', doSearch);
+    searchInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doSearch(); });
+
+    // clear all
+    clearAll.addEventListener('click', ()=>{
+      if(!confirm('آیا از حذف همه‌ی افراد مطمئن هستید؟')) return;
+      localStorage.removeItem(STORAGE); renderList([]); detailPane.innerHTML = '<div class="empty">پاک شد.</div>';
+    });
+
+    // theme smooth toggle: add a transition helper class only during toggle
+    themeToggle.addEventListener('click', ()=>{
+      // add helper class so only toggles animate (prevents animation on load)
+      document.body.classList.add('theme-transition');
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      themeToggle.textContent = isDark? '☀️' : '🌙';
+      localStorage.setItem(THEME, isDark? 'dark' : 'light');
+      // remove the helper after transition finishes
+      setTimeout(()=> document.body.classList.remove('theme-transition'), 520);
+    });
+    if(localStorage.getItem(THEME) === 'dark'){ document.body.classList.add('dark'); themeToggle.textContent='☀️' }
+
+    // init
+    renderList(load());
+
+    // allow quick add on Enter from last field
+    [fname,lname,weight,height].forEach(el=>el.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addBtn.click(); } }));
+
+  </script>
+</body>
+</html>
